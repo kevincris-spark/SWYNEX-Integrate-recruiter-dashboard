@@ -320,11 +320,11 @@
           </div>
         </div>
         <select class="select" id="lensRoleSelect" aria-label="Active Origin">
-          <option value="recruiter">Origin: recruiter (Reviewer)</option>
-          <option value="owner">Origin: owner (Hiring Manager)</option>
-          <option value="requester">Origin: requester (Candidate)</option>
-          <option value="agent">Origin: agent (Sourcer)</option>
-          <option value="viewer">Origin: viewer (Read-Only)</option>
+          <option value="recruiter">Origin: Recruiter</option>
+          <option value="owner">Origin: Hiring Manager (Owner)</option>
+          <option value="requester">Origin: Candidate (Requester)</option>
+          <option value="agent">Origin: Sourcer (Agent)</option>
+          <option value="viewer">Origin: Viewer (Read-Only)</option>
         </select>
         <div class="scope-chip" id="scopeChip">
           <span id="scopeLabel">Review Permitted</span>
@@ -699,7 +699,7 @@
       document.getElementById("themeToggle").textContent = d ? "Light Mode" : "Dark Mode";
     }
     const ORIGIN_PROFILES = {
-      recruiter: { name: "Recruiter", desc: "Active Origin · Reviewer", initials: "RC", scope: "Review Permitted", ro: false, filterRole: "" },
+      recruiter: { name: "Recruiter", desc: "Active Origin · Recruiter", initials: "RC", scope: "Review Permitted", ro: false, filterRole: "" },
       owner: { name: "Hiring Manager", desc: "Active Origin · Owner", initials: "OW", scope: "Scoped: owner (Read-Only)", ro: true, filterRole: "owner" },
       requester: { name: "Candidate", desc: "Active Origin · Requester", initials: "RQ", scope: "Scoped: requester (View)", ro: true, filterRole: "requester" },
       agent: { name: "Sourcer", desc: "Active Origin · Agent", initials: "AG", scope: "Scoped: agent (View)", ro: true, filterRole: "agent" },
