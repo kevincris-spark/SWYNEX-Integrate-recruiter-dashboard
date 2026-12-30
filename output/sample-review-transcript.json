@@ -1,0 +1,71 @@
+{
+  "dataset_label": "synthetic-dashboard-transcript",
+  "samples": [
+    {
+      "step": "Filter tab counts",
+      "request": "/api/tab-counts",
+      "http_status": 200,
+      "response": {
+        "all": 24,
+        "pending": 10,
+        "open": 9,
+        "closed": 5,
+        "needs_recruiter": 7,
+        "review_notes": 0
+      }
+    },
+    {
+      "step": "Status filter: pending",
+      "request": "/api/applications?status=pending",
+      "http_status": 200,
+      "response": {
+        "total": 10,
+        "count": 10
+      }
+    },
+    {
+      "step": "Queue filter: needs_recruiter",
+      "request": "/api/applications?needs_recruiter=true",
+      "http_status": 200,
+      "response": {
+        "total": 7,
+        "count": 7
+      }
+    },
+    {
+      "step": "Add recruiter review note",
+      "request": "POST /api/applications/APPLICATION-0001/notes",
+      "http_status": 201,
+      "response": {
+        "code": "NOTE_ADDED",
+        "note": {
+          "note_id": 1,
+          "application_id": "APPLICATION-0001",
+          "acting_reviewer_role": "recruiter",
+          "note_text": "Synthetic review note: ready for open evaluation.",
+          "created_at": "2026-12-30T12:44:32Z"
+        }
+      }
+    },
+    {
+      "step": "Viewer status update blocked (RBAC)",
+      "request": "PATCH /api/applications/APPLICATION-0002/status",
+      "http_status": 403,
+      "response": {
+        "allowed": false,
+        "code": "UNAUTHORIZED_VIEWER_READ_ONLY",
+        "reason": "Reviewer role 'viewer' is read-only and cannot change application statuses."
+      }
+    },
+    {
+      "step": "Recruiter status update (pending -> open)",
+      "request": "PATCH /api/applications/APPLICATION-0001/status",
+      "http_status": 200,
+      "response": {
+        "allowed": true,
+        "code": "TRANSITION_APPLIED",
+        "to_status": "open"
+      }
+    }
+  ]
+}
