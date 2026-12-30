@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SWYNEX · Recruiter Dashboard</title>
+  <style>
+    :root {
+      --bg: #f4f6fa;
+      --surface: #ffffff;
+      --surface-alt: #f7f9fc;
+      --border: #d8e0ec;
+      --border-strong: #bcc8da;
+      --text: #101828;
+      --text-soft: #344054;
+      --muted: #59677d;
+      --blue: #1d4ed8;
+      --blue-solid: #1d4ed8;
+      --blue-soft: rgba(29, 78, 216, 0.1);
+      --blue-border: rgba(29, 78, 216, 0.28);
+      --green: #15803d;
+      --green-soft: rgba(21, 128, 61, 0.1);
+      --green-border: rgba(21, 128, 61, 0.28);
+      --amber: #b45309;
+      --amber-soft: rgba(180, 83, 9, 0.1);
+      --amber-border: rgba(180, 83, 9, 0.28);
+      --red: #b91c1c;
+      --red-soft: rgba(185, 28, 28, 0.09);
+      --red-border: rgba(185, 28, 28, 0.28);
+      --shadow: 0 2px 10px rgba(16, 24, 40, 0.045);
+      --radius: 14px;
+      --sp-1: 4px;
+      --sp-2: 8px;
+      --sp-3: 12px;
+      --sp-4: 16px;
+      --sp-5: 20px;
+      --sp-6: 24px;
+      --sp-8: 32px;
+    }
+
+    body.dark {
+      --bg: #0f172a;
+      --surface: #172133;
+      --surface-alt: #1f2b40;
+      --border: #2e3d56;
+      --border-strong: #415370;
+      --text: #f1f5f9;
+      --text-soft: #cbd5e1;
+      --muted: #94a3b8;
+      --blue: #5c98f0;
+      --blue-solid: #2563eb;
+      --blue-soft: rgba(92, 152, 240, 0.16);
+      --blue-border: rgba(92, 152, 240, 0.34);
+      --green: #3ea866;
+      --green-soft: rgba(62, 168, 102, 0.16);
+      --green-border: rgba(62, 168, 102, 0.34);
+      --amber: #d9932f;
+      --amber-soft: rgba(217, 147, 47, 0.16);
+      --amber-border: rgba(217, 147, 47, 0.34);
+      --red: #e06262;
+      --red-soft: rgba(224, 98, 98, 0.16);
+      --red-border: rgba(224, 98, 98, 0.34);
+      --shadow: 0 6px 20px rgba(2, 6, 23, 0.38);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.48;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .shell { display: flex; min-height: 100vh; }
+
+    .sidebar {
+      width: 262px;
+      flex-shrink: 0;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      padding-bottom: var(--sp-5);
+      z-index: 40;
+      transition: width 0.2s ease, transform 0.2s ease;
+    }
+    .sidebar.collapsed { width: 74px; }
+    .sidebar.collapsed .hide-col { display: none; }
+    .sidebar.collapsed .brand-bar { padding: 0; justify-content: center; }
+    .sidebar.collapsed .nav-group { padding: var(--sp-3); }
+    .sidebar.collapsed .nav-btn { justify-content: center; padding: 10px 0; }
+
+    .brand-bar { height: 64px; padding: 0 var(--sp-5); display: flex; align-items: center; gap: var(--sp-3); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+    .brand-badge { width: 34px; height: 34px; border-radius: 10px; background: var(--blue-solid); color: #fff; font-weight: 800; font-size: 0.85rem; display: grid; place-items: center; flex-shrink: 0; }
+    .brand-title { font-weight: 800; font-size: 0.96rem; letter-spacing: -0.02em; }
+    .brand-sub { font-size: 0.69rem; color: var(--muted); }
+
+    .lens-card { margin: var(--sp-4) var(--sp-4) var(--sp-2); padding: 14px; border-radius: 12px; background: var(--surface-alt); border: 1px solid var(--border); }
+    .lens-head { display: flex; align-items: center; gap: var(--sp-3); }
+    .avatar { width: 36px; height: 36px; border-radius: 10px; background: var(--green); color: #fff; font-size: 0.76rem; font-weight: 800; display: grid; place-items: center; flex-shrink: 0; }
+    .avatar.readonly { background: var(--red); }
+
+    .input, .select, textarea {
+      width: 100%;
+      padding: 9px var(--sp-3);
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      font-size: 0.83rem;
+      font-family: inherit;
+      outline: none;
+    }
+    .lens-card .select { background: var(--surface); margin-top: var(--sp-3); font-weight: 600; font-size: 0.78rem; padding: 8px var(--sp-3); }
+    .input:focus, .select:focus, textarea:focus { border-color: var(--blue); }
+
+    .scope-chip { margin-top: var(--sp-2); display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; border-radius: 8px; font-size: 0.71rem; font-weight: 700; background: var(--green-soft); color: var(--green); border: 1px solid var(--green-border); }
+    .scope-chip.readonly { background: var(--red-soft); color: var(--red); border-color: var(--red-border); }
+
+    .lens-actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: var(--sp-3); padding-top: var(--sp-3); border-top: 1px solid var(--border); }
+    .lens-ico-btn { height: 30px; border-radius: 8px; border: 1px solid transparent; background: var(--surface); color: var(--muted); display: grid; place-items: center; cursor: pointer; }
+    .lens-ico-btn:hover { color: var(--blue); border-color: var(--blue-border); background: var(--blue-soft); }
+
+    .nav-group { padding: var(--sp-3) var(--sp-4) 0; }
+    .nav-btn { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px var(--sp-3); margin-bottom: var(--sp-1); border-radius: 10px; border: 1px solid transparent; background: transparent; color: var(--text-soft); font-size: 0.83rem; font-weight: 600; cursor: pointer; text-align: left; }
+    .nav-btn:hover { background: var(--surface-alt); color: var(--text); }
+    .nav-btn.active { background: var(--blue-soft); color: var(--blue); border-color: var(--blue-border); box-shadow: inset 3px 0 0 var(--blue-solid); }
+    .nav-btn-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .nav-ico { width: 16px; height: 16px; flex-shrink: 0; }
+
+    .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .topbar { height: 64px; background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 var(--sp-6); display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); position: sticky; top: 0; z-index: 30; }
+    .topbar-left, .topbar-right { display: flex; align-items: center; gap: var(--sp-3); min-width: 0; }
+    .hamburger, .notif-btn { position: relative; width: 36px; height: 36px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface-alt); color: var(--text); display: grid; place-items: center; cursor: pointer; }
+    .hamburger:hover, .notif-btn:hover { border-color: var(--blue); color: var(--blue); }
+    .page-heading { margin: 0; font-size: 1.04rem; font-weight: 800; letter-spacing: -0.015em; white-space: nowrap; }
+    .crumb { display: inline-flex; align-items: center; gap: 6px; padding: 5px var(--sp-3); border-radius: 999px; border: 1px solid var(--border); background: var(--surface-alt); font-size: 0.73rem; color: var(--muted); white-space: nowrap; }
+    .crumb button { border: none; background: transparent; color: var(--blue); font-weight: 700; font-size: 0.73rem; cursor: pointer; padding: 0 0 0 4px; }
+    @media (max-width: 680px) { .crumb { display: none; } }
+
+    .ctrl-btn, .primary-btn { height: 36px; padding: 0 14px; border-radius: 9px; font-size: 0.78rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .ctrl-btn { border: 1px solid var(--border); background: var(--surface-alt); color: var(--text); }
+    .ctrl-btn:hover { border-color: var(--blue); color: var(--blue); }
+    .ctrl-btn.active { background: var(--blue-soft); border-color: var(--blue-border); color: var(--blue); }
+    .primary-btn { border: none; background: var(--blue-solid); color: #fff; font-weight: 700; padding: 0 var(--sp-4); }
+    .primary-btn:hover { opacity: 0.92; }
+
+    .workspace { padding: var(--sp-6) var(--sp-6) var(--sp-8); max-width: 1380px; width: 100%; margin: 0 auto; }
+    .panel-view { display: none; gap: var(--sp-5); }
+    .panel-view.active { display: grid; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--sp-6); box-shadow: var(--shadow); }
+    .card-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-3); margin-bottom: var(--sp-4); }
+    .card-title { margin: 0; font-size: 0.96rem; font-weight: 800; letter-spacing: -0.01em; }
+    .sub-muted { font-size: 0.79rem; color: var(--muted); }
+
+    /* Grids */
+    .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-5); }
+    .overview-shell { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: var(--sp-5); align-items: start; }
+    .overview-main, .overview-rail { display: grid; gap: var(--sp-5); min-width: 0; }
+    .grid-bento { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: var(--sp-5); }
+    .grid-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-5); }
+    .review-split { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: var(--sp-5); align-items: start; }
+    @media (max-width: 1180px) { .overview-shell { grid-template-columns: 1fr; } }
+    @media (max-width: 1000px) { .kpi-grid, .grid-bento, .grid-two, .review-split { grid-template-columns: 1fr; } }
+
+    .kpi { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); padding: var(--sp-5) var(--sp-6); cursor: pointer; }
+    .kpi:hover { border-color: var(--blue); }
+    .kpi-label { font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+    .kpi-value { font-size: 1.88rem; font-weight: 800; margin-top: var(--sp-1); letter-spacing: -0.03em; }
+    .kpi-sub { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+    .ring { width: 68px; height: 68px; position: relative; flex-shrink: 0; }
+    .ring svg { width: 68px; height: 68px; transform: rotate(-90deg); }
+    .ring-text { position: absolute; inset: 0; display: grid; place-items: center; font-size: 0.8rem; font-weight: 800; }
+
+    /* Status Filter Tabs */
+    .filter-tabs { display: flex; flex-wrap: wrap; gap: var(--sp-2); border-bottom: 1px solid var(--border); padding-bottom: var(--sp-3); margin-bottom: var(--sp-4); }
+    .tab-btn {
+      padding: 7px 13px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text-soft);
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .tab-btn:hover { border-color: var(--blue); color: var(--blue); }
+    .tab-btn.active { background: var(--blue-solid); border-color: var(--blue-solid); color: #fff; }
+    .tab-cnt { padding: 1px 7px; border-radius: 999px; font-size: 0.69rem; background: rgba(255, 255, 255, 0.22); }
+    .tab-btn:not(.active) .tab-cnt { background: var(--surface); color: var(--muted); border: 1px solid var(--border); }
+
+    .filter-bar { display: grid; grid-template-columns: 1.2fr repeat(3, 1fr); gap: 10px; }
+    @media (max-width: 820px) { .filter-bar { grid-template-columns: 1fr 1fr; } }
+
+    .queue-list { display: grid; gap: 8px; max-height: 580px; overflow-y: auto; padding-right: 2px; }
+    .queue-item {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      border-radius: 11px;
+      padding: 12px 14px;
+      cursor: pointer;
+      display: grid;
+      gap: 6px;
+      transition: border-color 0.14s ease;
+    }
+    .queue-item:hover { border-color: var(--blue); }
+    .queue-item.selected { background: var(--surface); border-color: var(--blue); box-shadow: inset 3px 0 0 var(--blue-solid); }
+
+    .meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--sp-3); margin-bottom: var(--sp-4); }
+    .meta-box { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+    .meta-lbl { font-size: 0.66rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-bottom: 3px; }
+    .meta-val { font-size: 0.85rem; font-weight: 700; word-break: break-word; }
+
+    .dual { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); margin-bottom: var(--sp-4); }
+    @media (max-width: 620px) { .dual { grid-template-columns: 1fr; } }
+    .mini-lens { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 11px; padding: 12px 14px; }
+
+    .banner { padding: var(--sp-3) var(--sp-4); border-radius: 10px; border: 1px solid var(--border); background: var(--surface-alt); font-size: 0.82rem; margin-bottom: var(--sp-4); }
+    .banner.allow { border-color: var(--green-border); background: var(--green-soft); }
+    .banner.deny { border-color: var(--red-border); background: var(--red-soft); }
+
+    .pill { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: 0.71rem; font-weight: 700; border: 1px solid var(--border); background: var(--surface-alt); color: var(--muted); text-transform: capitalize; white-space: nowrap; }
+    .pill.open, .pill.green { color: var(--green); background: var(--green-soft); border-color: var(--green-border); }
+    .pill.pending, .pill.amber { color: var(--amber); background: var(--amber-soft); border-color: var(--amber-border); }
+    .pill.closed, .pill.blue { color: var(--blue); background: var(--blue-soft); border-color: var(--blue-border); }
+    .pill.red { color: var(--red); background: var(--red-soft); border-color: var(--red-border); }
+
+    .trend-chip { width: 26px; height: 26px; border-radius: 7px; background: var(--blue-soft); color: var(--blue); display: inline-grid; place-items: center; flex-shrink: 0; }
+    .app-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: 10px 0; border-bottom: 1px solid var(--border); cursor: pointer; }
+    .app-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .app-row:hover strong { color: var(--blue); }
+    .dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; display: inline-block; }
+    .rail-badge { width: 42px; height: 42px; border-radius: 10px; display: grid; place-items: center; font-size: 0.72rem; font-weight: 800; flex-shrink: 0; border: 1px solid var(--border); }
+    .rail-badge.get { background: var(--green-soft); color: var(--green); border-color: var(--green-border); }
+    .rail-badge.post { background: var(--blue-soft); color: var(--blue); border-color: var(--blue-border); }
+    .rail-badge.patch { background: var(--amber-soft); color: var(--amber); border-color: var(--amber-border); }
+
+    .mono-av { width: 32px; height: 32px; border-radius: 9px; font-size: 0.7rem; font-weight: 800; display: inline-grid; place-items: center; flex-shrink: 0; }
+    .av-owner { background: var(--blue-soft); color: var(--blue); }
+    .av-agent { background: var(--amber-soft); color: var(--amber); }
+    .av-requester { background: var(--green-soft); color: var(--green); }
+
+    .table-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    th { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); background: var(--surface-alt); }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover td { background: var(--surface-alt); }
+
+    .log-box { max-height: 190px; overflow-y: auto; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 10px; padding: var(--sp-3) var(--sp-4); font-size: 0.77rem; }
+    .log-row { padding: 7px 0; border-bottom: 1px dashed var(--border); }
+    .log-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .log-row:first-child { padding-top: 0; }
+
+    .json-box { margin: 0; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 11px; padding: var(--sp-4); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.75rem; line-height: 1.55; overflow-x: auto; max-height: 160px; color: var(--text-soft); }
+    .row-line { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: 11px 0; border-bottom: 1px solid var(--border); font-size: 0.83rem; }
+    .row-line:last-child { border-bottom: none; padding-bottom: 0; }
+    .stacked { height: 11px; border-radius: 999px; overflow: hidden; display: flex; background: var(--surface-alt); margin: var(--sp-2) 0 var(--sp-4); }
+    code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.81em; background: var(--surface-alt); border: 1px solid var(--border); padding: 2px 6px; border-radius: 5px; }
+
+    /* Notifications Bell + Toasts */
+    .notif-wrap { position: relative; }
+    .notif-badge { position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--red); color: #fff; font-size: 0.65rem; font-weight: 800; display: none; align-items: center; justify-content: center; border: 2px solid var(--surface); }
+    .notif-badge.show { display: inline-flex; }
+    .notif-pop { position: absolute; top: 44px; right: 0; width: 330px; max-width: calc(100vw - 32px); background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 12px 28px rgba(16, 24, 40, 0.14); z-index: 60; display: none; overflow: hidden; }
+    .notif-pop.open { display: block; }
+    .notif-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid var(--border); font-size: 0.82rem; font-weight: 800; }
+    .notif-head button { border: none; background: transparent; color: var(--blue); font-size: 0.73rem; font-weight: 700; cursor: pointer; }
+    .notif-list { max-height: 290px; overflow-y: auto; }
+    .notif-item { padding: 11px 14px; border-bottom: 1px solid var(--border); display: grid; gap: 4px; font-size: 0.78rem; }
+    .notif-item:last-child { border-bottom: none; }
+    .toast-stack { position: fixed; right: 20px; bottom: 20px; display: grid; gap: 10px; width: min(350px, calc(100vw - 32px)); z-index: 80; pointer-events: none; }
+    .toast { pointer-events: auto; background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--blue); border-radius: 12px; padding: 12px 14px; box-shadow: 0 10px 26px rgba(16, 24, 40, 0.14); display: grid; gap: 4px; }
+    .toast.ok { border-left-color: var(--green); }
+    .toast.warn { border-left-color: var(--amber); }
+    .toast.err { border-left-color: var(--red); }
+    .toast-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .toast-close { border: none; background: transparent; color: var(--muted); font-size: 1rem; line-height: 1; cursor: pointer; }
+
+    .backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.44); z-index: 35; display: none; }
+    .backdrop.show { display: block; }
+    @media (max-width: 860px) { .sidebar { position: fixed; left: 0; top: 0; transform: translateX(-100%); } .sidebar.mobile-open { transform: translateX(0); } }
+    @media (max-width: 680px) { .topbar { padding: 0 var(--sp-4); } .workspace { padding: var(--sp-4) var(--sp-4) var(--sp-8); } .card, .kpi { padding: var(--sp-4); } th, td { padding: 10px 12px; } }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="backdrop" id="backdrop" onclick="closeMobileNav()"></div>
+
+    <aside class="sidebar" id="sidebar">
+      <div class="brand-bar">
+        <div class="brand-badge">SW</div>
+        <div class="hide-col">
+          <div class="brand-title">SWYNEX</div>
+          <div class="brand-sub">Recruiter Dashboard</div>
+        </div>
+      </div>
+
+      <div class="lens-card hide-col">
+        <div class="lens-head">
+          <div class="avatar" id="lensAvatar">RC</div>
+          <div style="min-width:0;">
+            <div style="font-size:0.84rem; font-weight:800;" id="lensName">Recruiter</div>
+            <div style="font-size:0.71rem; color:var(--muted);" id="lensDesc">Can review &amp; update</div>
+          </div>
+        </div>
+        <select class="select" id="lensRoleSelect" aria-label="Acting Reviewer Role">
+          <option value="recruiter">Acting Role: Recruiter</option>
+          <option value="viewer">Acting Role: Viewer (Read-Only)</option>
+        </select>
+        <div class="scope-chip" id="scopeChip">
+          <span id="scopeLabel">Review Permitted</span>
+          <span>RBAC</span>
+        </div>
+        <div class="lens-actions">
+          <button class="lens-ico-btn" onclick="goView('dashboard')" title="Dashboard" aria-label="Dashboard">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          </button>
+          <button class="lens-ico-btn" onclick="goView('review', 'all')" title="Review Queue" aria-label="Review Queue">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
+          </button>
+          <button class="lens-ico-btn" onclick="goView('inputs')" title="Assumptions & Inputs" aria-label="Assumptions & Inputs">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+          </button>
+          <button class="lens-ico-btn" onclick="goView('result')" title="Result & Validation" aria-label="Result & Validation">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div id="sidebarNav"></div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="hamburger" onclick="toggleNav()" aria-label="Toggle navigation menu">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="4" y1="7" x2="20" y2="7"></line>
+              <line x1="4" y1="12" x2="20" y2="12"></line>
+              <line x1="4" y1="17" x2="20" y2="17"></line>
+            </svg>
+          </button>
+          <h1 class="page-heading" id="topHeading">Dashboard</h1>
+          <div class="crumb" id="originCrumb"></div>
+        </div>
+        <div class="topbar-right">
+          <div class="notif-wrap" id="notifWrap">
+            <button class="notif-btn" onclick="toggleNotifPanel()" aria-label="API Notifications" title="API Notifications">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+              </svg>
+              <span class="notif-badge" id="notifBadge">0</span>
+            </button>
+            <div class="notif-pop" id="notifPop">
+              <div class="notif-head"><span>API Notifications</span><button onclick="clearNotifs()">Clear all</button></div>
+              <div class="notif-list" id="notifList"><div class="sub-muted" style="padding:18px;text-align:center;">No notifications yet.</div></div>
+            </div>
+          </div>
+          <button class="ctrl-btn" id="themeToggle" onclick="toggleTheme()">Dark Mode</button>
+        </div>
+      </header>
+
+      <div class="workspace">
+        <!-- 1. OVERVIEW DASHBOARD -->
+        <section id="view-dashboard" class="panel-view active">
+          <div class="overview-shell">
+            <div class="overview-main">
+              <div class="kpi-grid" id="kpiGrid"></div>
+
+              <div class="grid-bento">
+                <div class="card">
+                  <div class="card-top">
+                    <div>
+                      <h2 class="card-title">Pipeline Volume</h2>
+                      <div class="sub-muted">By supplied <code>submitted_date</code> label</div>
+                    </div>
+                    <button class="primary-btn" style="height:30px;padding:0 12px;font-size:0.74rem;" onclick="goView('review', 'all')">Open Queue</button>
+                  </div>
+                  <div style="display:flex; gap:16px; font-size:0.75rem; color:var(--muted); font-weight:600; margin-bottom:8px;">
+                    <span><span class="dot" style="background:var(--blue);margin-right:6px;"></span>Total Records</span>
+                    <span><span class="dot" style="background:var(--green);margin-right:6px;"></span>Recruiter-Actionable</span>
+                  </div>
+                  <div id="barChartBox"></div>
+                  <div style="margin-top:var(--sp-4); padding-bottom:8px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; font-size:0.71rem; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:0.05em;">
+                    <span>Role Breakdown</span><span>Applications</span>
+                  </div>
+                  <div id="roleList"></div>
+                </div>
+
+                <div style="display:grid; gap:var(--sp-5); align-content:start;">
+                  <div class="card">
+                    <div class="card-top" style="margin-bottom:var(--sp-2);"><h2 class="card-title">Total Applications</h2></div>
+                    <div class="stacked" id="stackedBar"></div>
+                    <div id="breakdownRows"></div>
+                  </div>
+                  <div class="card">
+                    <div class="card-top" style="margin-bottom:var(--sp-2);">
+                      <h2 class="card-title">Recent Applications</h2>
+                      <button class="ctrl-btn" style="height:28px;padding:0 10px;font-size:0.72rem;" onclick="goView('review', 'all')">All</button>
+                    </div>
+                    <div id="recentAppsList"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <aside class="overview-rail">
+              <div class="card">
+                <div class="card-top" style="margin-bottom:var(--sp-2);"><h2 class="card-title">Filter Queues</h2></div>
+                <div id="queueShortcuts"></div>
+              </div>
+              <div class="card">
+                <div class="card-top" style="margin-bottom:var(--sp-2);">
+                  <h2 class="card-title">Review Readiness</h2>
+                  <button class="ctrl-btn" style="height:28px;padding:0 10px;font-size:0.72rem;" onclick="goView('result')">Evidence</button>
+                </div>
+                <div id="readinessBox"></div>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- 2. STATUS FILTERS & RECRUITER REVIEW SCREEN -->
+        <section id="view-review" class="panel-view">
+          <div class="card">
+            <div class="filter-tabs" id="filterTabs"></div>
+            <div class="filter-bar">
+              <input class="input" id="fQuery" type="text" placeholder="Search application_id..." oninput="loadQueue()" />
+              <select class="select" id="fRole" onchange="loadQueue()">
+                <option value="">All Roles</option>
+                <option value="owner">owner</option>
+                <option value="agent">agent</option>
+                <option value="requester">requester</option>
+              </select>
+              <select class="select" id="fReviewer" onchange="loadQueue()">
+                <option value="">All Reviewers</option>
+                <option value="recruiter">recruiter</option>
+                <option value="viewer">viewer</option>
+              </select>
+              <select class="select" id="fSort" onchange="loadQueue()">
+                <option value="id_asc">Sort: ID Asc</option>
+                <option value="id_desc">Sort: ID Desc</option>
+                <option value="status">Sort: Status</option>
+                <option value="date_asc">Sort: Date Asc</option>
+                <option value="date_desc">Sort: Date Desc</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="review-split">
+            <div class="card" style="padding: var(--sp-4);">
+              <div class="card-top" style="margin-bottom:var(--sp-3);">
+                <h2 class="card-title" style="font-size:0.88rem;">Filtered Queue</h2>
+                <span class="pill blue" id="queueCountPill">0 records</span>
+              </div>
+              <div class="queue-list" id="queueList"></div>
+            </div>
+
+            <div class="card" id="reviewPanel">
+              <div class="card-top">
+                <div style="display:flex;align-items:center;gap:12px;">
+                  <span class="mono-av av-owner" id="revAvatar">OW</span>
+                  <div>
+                    <h2 class="card-title" id="revTitle">Select an Application</h2>
+                    <div class="sub-muted" id="revSubtitle">Recruiter Review Screen</div>
+                  </div>
+                </div>
+                <div style="display:flex;gap:8px;align-items:center;">
+                  <button class="ctrl-btn" style="height:32px;padding:0 11px;font-size:0.75rem;" onclick="stepRecord(-1)">&larr; Prev</button>
+                  <button class="ctrl-btn" style="height:32px;padding:0 11px;font-size:0.75rem;" onclick="stepRecord(1)">Next &rarr;</button>
+                </div>
+              </div>
+
+              <div class="meta-grid" id="revMetaGrid"></div>
+              <div class="dual" id="revDualLens"></div>
+
+              <div class="banner" id="revBanner">Use the review controls below to update status via <code>PATCH /api/applications/{id}/status</code>.</div>
+
+              <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:var(--sp-5);">
+                <button class="ctrl-btn" onclick="applyReviewStatus('pending')">Move &rarr; pending</button>
+                <button class="ctrl-btn" onclick="applyReviewStatus('open')">Move &rarr; open</button>
+                <button class="primary-btn" onclick="applyReviewStatus('closed')">Close Application</button>
+              </div>
+
+              <div style="border-top:1px solid var(--border);padding-top:var(--sp-4);margin-bottom:var(--sp-5);">
+                <div class="card-top" style="margin-bottom:var(--sp-3);">
+                  <h3 class="card-title" style="font-size:0.88rem;">Recruiter Review Notes</h3>
+                  <span class="pill blue" id="notesCountPill">0 notes</span>
+                </div>
+                <div style="display:flex;gap:10px;margin-bottom:var(--sp-3);">
+                  <input class="input" id="noteInput" placeholder="Add review note (saved in SQLite; recruiter only)..." maxlength="500" />
+                  <button class="primary-btn" onclick="submitNote()">Save Note</button>
+                </div>
+                <div class="log-box" id="notesListBox">No review notes recorded for this application yet.</div>
+              </div>
+
+              <div style="border-top:1px solid var(--border);padding-top:var(--sp-4);">
+                <div class="card-top" style="margin-bottom:var(--sp-3);">
+                  <h3 class="card-title" style="font-size:0.88rem;">Audit History</h3>
+                  <span class="pill green" id="histCountPill">0 events</span>
+                </div>
+                <div class="log-box" id="histListBox">Select a record to inspect SQLite history.</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. ASSUMPTIONS & SUPPLIED INPUTS -->
+        <section id="view-inputs" class="panel-view">
+          <div class="grid-two">
+            <div class="card">
+              <div class="card-top"><h2 class="card-title">1. Core Schema &amp; Status Values</h2><span class="pill green">Supplied Fact</span></div>
+              <div class="sub-muted">24 unique records with 5 fields (<code>application_id</code>, <code>role</code>, <code>status</code>, <code>submitted_date</code>, <code>reviewer_role</code>). Only 3 statuses exist: <code>pending</code> (10), <code>open</code> (9), and <code>closed</code> (5).</div>
+            </div>
+            <div class="card">
+              <div class="card-top"><h2 class="card-title">2. Role Separation</h2><span class="pill green">Supplied Fact</span></div>
+              <div class="sub-muted">Application <code>role</code> (<code>owner</code>, <code>agent</code>, <code>requester</code>) is strictly separate from <code>reviewer_role</code> (<code>recruiter</code>, <code>viewer</code>).</div>
+            </div>
+            <div class="card">
+              <div class="card-top"><h2 class="card-title">3. Placeholder Dates Preserved</h2><span class="pill green">Supplied Fact</span></div>
+              <div class="sub-muted"><code>data-dictionary.csv</code> lists <code>ISO date/time</code>, while supplied rows store <code>Submitted Date 1</code>&ndash;<code>5</code>. Values stay verbatim and are flagged <code>PLACEHOLDER_SYNTHETIC</code>.</div>
+            </div>
+            <div class="card">
+              <div class="card-top"><h2 class="card-title">4. Status Filters &amp; Needs Recruiter</h2><span class="pill blue">Proposed Decision</span></div>
+              <div class="sub-muted"><code>Needs Recruiter</code> filters active records assigned to <code>viewer</code> (<code>status != 'closed' AND reviewer_role = 'viewer'</code>). Horizontal tabs query SQLite live.</div>
+            </div>
+            <div class="card">
+              <div class="card-top"><h2 class="card-title">5. Recruiter Review Notes &amp; RBAC</h2><span class="pill blue">Proposed Extension</span></div>
+              <div class="sub-muted">Short review notes persist in SQLite <code>review_notes</code>. <code>viewer</code> is blocked with <code>403</code> on both status changes and note creation. <code>closed</code> is terminal (<code>409</code>).</div>
+            </div>
+            <div class="card">
+              <div class="card-top"><h2 class="card-title">6. Limitations</h2><span class="pill amber">Simulated Scope</span></div>
+              <div class="sub-muted">Simulated auth (<code>acting_reviewer_role</code> sent explicitly in JSON), lexicographical sorting on placeholder dates, and local <code>127.0.0.1</code> sandbox execution.</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-top">
+              <h2 class="card-title">Supplied Data Dictionary &amp; Baseline Files</h2>
+              <span class="pill green">input/data-dictionary.csv</span>
+            </div>
+            <div class="table-wrap" style="margin-bottom:var(--sp-4);">
+              <table>
+                <thead><tr><th>Field</th><th>Example</th><th>Documented Meaning / Unit</th></tr></thead>
+                <tbody id="dictTableBody"></tbody>
+              </table>
+            </div>
+            <div class="row-line"><span><code>input/practice-data.csv</code> (Unmodified)</span><span class="pill green">Original Input</span></div>
+            <div class="row-line"><span><code>work/working-copy.csv</code> &amp; <code>work/task02-baseline.json</code></span><span class="pill blue">Working &amp; Baseline</span></div>
+            <div class="row-line"><span><code>data/synthetic-examples.json</code></span><span class="pill amber">Labeled Synthetic</span></div>
+          </div>
+        </section>
+
+        <!-- 4. RESULT & VALIDATION -->
+        <section id="view-result" class="panel-view">
+          <div class="card">
+            <div class="card-top">
+              <div>
+                <h2 class="card-title">Validation Evidence</h2>
+                <div class="sub-muted">Loaded from <code>validation/validation-results.csv</code></div>
+              </div>
+              <span class="pill green" id="valPill">0 / 0 Passing</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>ID</th><th>Test Case</th><th>Expected</th><th>Observed</th><th>Evidence</th><th>Status</th></tr></thead>
+                <tbody id="valTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-top">
+              <div>
+                <h2 class="card-title">Sample Review Transcript</h2>
+                <div class="sub-muted">Loaded from <code>output/sample-review-transcript.json</code></div>
+              </div>
+              <span class="pill blue" id="sampleCountPill">0 calls</span>
+            </div>
+            <div id="sampleTranscriptBox" style="display:grid; gap:var(--sp-3);"></div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <script>
+    const STATE_MAP = {
+      pending: { candidate: "Awaiting Review (Initial State)", recruiter: "Intake Queue" },
+      open: { candidate: "Active / Under Review", recruiter: "Active Processing" },
+      closed: { candidate: "Processing Complete (Final)", recruiter: "Archived / Closed" },
+    };
+    const TITLES = {
+      dashboard: "Dashboard",
+      review: "Review Screen",
+      inputs: "Assumptions & Inputs",
+      result: "Result & Validation",
+    };
+
+    let allRecords = [];
+    let filteredQueue = [];
+    let tabCounts = { all: 0, pending: 0, open: 0, closed: 0, needs_recruiter: 0, review_notes: 0 };
+    let activeTab = "all";
+    let selectedId = "";
+    let activeView = "dashboard";
+    let activeRole = "recruiter";
+    let historyTrail = ["dashboard"];
+    let apiNotifs = [];
+
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+    function parseCSV(text) {
+      const lines = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n").trim().split("\n");
+      if (!lines.length || !lines[0]) return [];
+      const splitLine = (line) => {
+        const out = []; let cur = "", q = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; }
+          else if (ch === '"') q = !q;
+          else if (ch === ',' && !q) { out.push(cur); cur = ""; }
+          else cur += ch;
+        }
+        out.push(cur); return out;
+      };
+      const headers = splitLine(lines[0]).map(h => h.trim());
+      return lines.slice(1).filter(Boolean).map(line => {
+        const vals = splitLine(line); const obj = {};
+        headers.forEach((h, i) => { obj[h] = (vals[i] ?? "").trim(); });
+        return obj;
+      });
+    }
+
+    function notifTone(status) {
+      if (status >= 200 && status < 300) return { cls: "ok", pill: "green" };
+      if (status === 400 || status === 404) return { cls: "warn", pill: "amber" };
+      return { cls: "err", pill: "red" };
+    }
+    function notifyApi({ method, path, status, code, message, toast = true }) {
+      const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      apiNotifs.unshift({ method, path, status, code, message, time });
+      if (apiNotifs.length > 20) apiNotifs.pop();
+      const badge = document.getElementById("notifBadge");
+      badge.textContent = apiNotifs.length > 9 ? "9+" : String(apiNotifs.length);
+      badge.classList.toggle("show", apiNotifs.length > 0);
+      document.getElementById("notifList").innerHTML = apiNotifs.length
+        ? apiNotifs.map(n => {
+            const t = notifTone(n.status);
+            return `<div class="notif-item"><div style="display:flex;justify-content:space-between;gap:8px;"><span style="display:flex;gap:6px;align-items:center;"><span class="pill ${t.pill}" style="padding:1px 7px;font-size:0.65rem;">${esc(n.method)} ${n.status}</span><strong>${esc(n.code)}</strong></span><span class="sub-muted" style="font-size:0.68rem;">${esc(n.time)}</span></div><div style="color:var(--text-soft);">${esc(n.message)}</div></div>`;
+          }).join("")
+        : `<div class="sub-muted" style="padding:18px;text-align:center;">No notifications yet.</div>`;
+      if (!toast) return;
+      const t = notifTone(status);
+      const el = document.createElement("div");
+      el.className = `toast ${t.cls}`;
+      el.innerHTML = `<div class="toast-top"><span style="display:flex;align-items:center;gap:6px;font-size:0.78rem;font-weight:800;"><span class="pill ${t.pill}" style="padding:1px 7px;font-size:0.65rem;">${esc(method)} ${status}</span>${esc(code)}</span><button class="toast-close" aria-label="Dismiss">&times;</button></div><div style="font-size:0.79rem;color:var(--text-soft);">${esc(message)}</div>`;
+      el.querySelector(".toast-close").onclick = () => el.remove();
+      document.getElementById("toastStack").appendChild(el);
+      setTimeout(() => { if (el.isConnected) el.remove(); }, 4500);
+    }
+    function toggleNotifPanel() { document.getElementById("notifPop").classList.toggle("open"); }
+    function clearNotifs() { apiNotifs = []; document.getElementById("notifBadge").classList.remove("show"); document.getElementById("notifList").innerHTML = `<div class="sub-muted" style="padding:18px;text-align:center;">No notifications yet.</div>`; }
+    document.addEventListener("click", (e) => {
+      const wrap = document.getElementById("notifWrap");
+      if (wrap && !wrap.contains(e.target)) document.getElementById("notifPop").classList.remove("open");
+    });
+
+    function toggleNav() {
+      const sb = document.getElementById("sidebar"); const bd = document.getElementById("backdrop");
+      if (window.innerWidth <= 860) { sb.classList.toggle("mobile-open"); bd.classList.toggle("show", sb.classList.contains("mobile-open")); }
+      else sb.classList.toggle("collapsed");
+    }
+    function closeMobileNav() { document.getElementById("sidebar").classList.remove("mobile-open"); document.getElementById("backdrop").classList.remove("show"); }
+    function toggleTheme() {
+      const d = document.body.classList.toggle("dark");
+      localStorage.setItem("swynex-t3-theme", d ? "dark" : "light");
+      document.getElementById("themeToggle").textContent = d ? "Light Mode" : "Dark Mode";
+    }
+    function setRole(role) {
+      activeRole = role;
+      document.getElementById("lensRoleSelect").value = role;
+      const ro = role === "viewer";
+      const av = document.getElementById("lensAvatar");
+      av.textContent = ro ? "VW" : "RC";
+      av.className = "avatar" + (ro ? " readonly" : "");
+      document.getElementById("lensName").textContent = ro ? "Viewer" : "Recruiter";
+      document.getElementById("lensDesc").textContent = ro ? "Read-only observer" : "Can review & update";
+      document.getElementById("scopeLabel").textContent = ro ? "Read-Only (403)" : "Review Permitted";
+      document.getElementById("scopeChip").className = "scope-chip" + (ro ? " readonly" : "");
+      renderCrumb();
+    }
+
+    function goView(view, tab = "", appId = "") {
+      if (view !== activeView) { historyTrail.push(view); if (historyTrail.length > 5) historyTrail.shift(); }
+      activeView = view;
+      document.querySelectorAll(".panel-view").forEach(v => v.classList.remove("active"));
+      document.getElementById("view-" + view).classList.add("active");
+      document.getElementById("topHeading").textContent = TITLES[view] || view;
+      if (tab) activeTab = tab;
+      if (appId) selectedId = appId;
+      if (view === "review") loadQueue();
+      renderSidebar(); renderCrumb(); closeMobileNav();
+    }
+    function goBack() {
+      if (historyTrail.length > 1) {
+        historyTrail.pop();
+        const prev = historyTrail[historyTrail.length - 1];
+        activeView = prev;
+        document.querySelectorAll(".panel-view").forEach(v => v.classList.remove("active"));
+        document.getElementById("view-" + prev).classList.add("active");
+        document.getElementById("topHeading").textContent = TITLES[prev] || prev;
+        renderSidebar(); renderCrumb();
+      }
+    }
+    function renderCrumb() {
+      document.getElementById("originCrumb").innerHTML = `<span>Role: <strong>${activeRole}</strong></span><span>&rsaquo;</span><strong>${TITLES[activeView]}</strong>${historyTrail.length > 1 ? `<button onclick="goBack()">&larr; Back</button>` : ""}`;
+    }
+    function ico(d) { return `<svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`; }
+    function renderSidebar() {
+      document.getElementById("sidebarNav").innerHTML = `
+        <div class="nav-group">
+          <button class="nav-btn ${activeView === "dashboard" ? "active" : ""}" onclick="goView('dashboard')"><span class="nav-btn-left">${ico('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>')}<span class="hide-col">Dashboard</span></span></button>
+          <button class="nav-btn ${activeView === "review" ? "active" : ""}" onclick="goView('review')"><span class="nav-btn-left">${ico('<circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/>')}<span class="hide-col">Review Screen</span></span></button>
+          <button class="nav-btn ${activeView === "inputs" ? "active" : ""}" onclick="goView('inputs')"><span class="nav-btn-left">${ico('<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>')}<span class="hide-col">Assumptions &amp; Inputs</span></span></button>
+          <button class="nav-btn ${activeView === "result" ? "active" : ""}" onclick="goView('result')"><span class="nav-btn-left">${ico('<polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>')}<span class="hide-col">Result &amp; Validation</span></span></button>
+        </div>`;
+    }
+
+    function ringSvg(pct, color) {
+      const r = 26, circ = 2 * Math.PI * r, off = circ - (pct / 100) * circ;
+      return `<div class="ring"><svg viewBox="0 0 68 68"><circle cx="34" cy="34" r="${r}" fill="none" stroke="var(--border)" stroke-width="6.5"></circle><circle cx="34" cy="34" r="${r}" fill="none" stroke="${color}" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="${circ}" stroke-dashoffset="${off}"></circle></svg><div class="ring-text">${pct}%</div></div>`;
+    }
+
+    async function refreshDashboard() {
+      const [sum, list] = await Promise.all([
+        fetch("/api/summary").then(r => r.json()),
+        fetch("/api/applications").then(r => r.json()),
+      ]);
+      allRecords = list.records || [];
+      tabCounts = sum.tab_counts || tabCounts;
+      const total = tabCounts.all || 1;
+      const openPct = Math.round((tabCounts.open / total) * 100);
+      const pendPct = Math.round((tabCounts.pending / total) * 100);
+      const closedPct = Math.round((tabCounts.closed / total) * 100);
+      const lockedPct = Math.round((tabCounts.needs_recruiter / total) * 100);
+
+      document.getElementById("kpiGrid").innerHTML = `
+        <div class="card kpi" onclick="goView('review', 'all')"><div><div class="kpi-label">Total Applications</div><div class="kpi-value">${tabCounts.all}</div><div class="kpi-sub">${tabCounts.review_notes} review notes saved</div></div>${ringSvg(100, "var(--blue)")}</div>
+        <div class="card kpi" onclick="goView('review', 'open')"><div><div class="kpi-label">Open Applications</div><div class="kpi-value">${tabCounts.open}</div><div class="kpi-sub">Active evaluation</div></div>${ringSvg(openPct, "var(--green)")}</div>
+        <div class="card kpi" onclick="goView('review', 'pending')"><div><div class="kpi-label">Pending Review</div><div class="kpi-value">${tabCounts.pending}</div><div class="kpi-sub">Awaiting recruiter</div></div>${ringSvg(pendPct, "var(--amber)")}</div>`;
+
+      const labels = ["Submitted Date 1", "Submitted Date 2", "Submitted Date 3", "Submitted Date 4", "Submitted Date 5"];
+      const bars = labels.map((lbl, i) => {
+        const sub = allRecords.filter(r => r.submitted_date === lbl);
+        return { label: `Date ${i + 1}`, total: sub.length, act: sub.filter(r => r.status !== "closed" && r.reviewer_role === "recruiter").length };
+      });
+      const maxVal = Math.max(6, ...bars.map(b => b.total));
+      document.getElementById("barChartBox").innerHTML = `<svg viewBox="0 0 430 170" style="width:100%;height:auto;display:block;">
+        ${[0, 2, 4, 6].map(t => { const y = 140 - (t / maxVal) * 114; return `<line x1="28" y1="${y}" x2="416" y2="${y}" stroke="var(--border)" stroke-width="1"/><text x="20" y="${y + 4}" text-anchor="end" font-size="10" fill="var(--muted)">${t}</text>`; }).join("")}
+        ${bars.map((b, i) => { const x = 50 + i * 74, h1 = (b.total / maxVal) * 114, h2 = (b.act / maxVal) * 114; return `<rect x="${x}" y="${140 - h1}" width="15" height="${h1}" rx="4" fill="var(--blue)"></rect><rect x="${x + 19}" y="${140 - h2}" width="15" height="${h2}" rx="4" fill="var(--green)"></rect><text x="${x + 17}" y="159" text-anchor="middle" font-size="10" fill="var(--muted)">${b.label}</text>`; }).join("")}
+      </svg>`;
+
+      const trend = `<span class="trend-chip"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></span>`;
+      document.getElementById("roleList").innerHTML = [
+        ["Owner (application role)", sum.role_counts?.owner || 0],
+        ["Agent (application role)", sum.role_counts?.agent || 0],
+        ["Requester (application role)", sum.role_counts?.requester || 0],
+        ["Recruiter (reviewer_role)", sum.reviewer_role_counts?.recruiter || 0],
+        ["Viewer (reviewer_role)", sum.reviewer_role_counts?.viewer || 0],
+      ].map(([l, c]) => `<div class="row-line"><span>${l}</span><span style="display:inline-flex;align-items:center;gap:10px;"><strong>${c}</strong>${trend}</span></div>`).join("");
+
+      document.getElementById("stackedBar").innerHTML = `<div style="width:${openPct}%;background:var(--green);"></div><div style="width:${pendPct}%;background:var(--amber);"></div><div style="width:${lockedPct}%;background:var(--red);"></div><div style="width:${closedPct}%;background:var(--blue);"></div>`;
+      document.getElementById("breakdownRows").innerHTML = [
+        ["Open / Active", `${openPct}%`, "var(--green)", "green"],
+        ["Pending / Intake", `${pendPct}%`, "var(--amber)", "amber"],
+        ["Needs Recruiter", `${lockedPct}%`, "var(--red)", "red"],
+        ["Closed / Terminal", `${closedPct}%`, "var(--blue)", "blue"],
+      ].map(([l, p, dot, cls]) => `<div class="row-line"><span style="display:flex;align-items:center;gap:9px;font-weight:600;"><span class="dot" style="background:${dot};"></span>${l}</span><span class="pill ${cls}">${p}</span></div>`).join("");
+
+      document.getElementById("recentAppsList").innerHTML = [...allRecords].slice(-4).reverse().map(r => {
+        const mono = r.role === "owner" ? "OW" : r.role === "agent" ? "AG" : "RQ";
+        return `<div class="app-row" onclick="goView('review', 'all', '${r.application_id}')"><div style="display:flex;align-items:center;gap:11px;"><span class="mono-av av-${r.role}">${mono}</span><div><strong style="display:block;font-size:0.83rem;">${r.application_id}</strong><span class="sub-muted" style="font-size:0.73rem;">${r.role} &middot; ${r.reviewer_role}</span></div></div><span class="pill ${r.status}" style="font-size:0.68rem;">${r.status}</span></div>`;
+      }).join("");
+
+      document.getElementById("queueShortcuts").innerHTML = [
+        ["pending", "Pending Queue", "Intake awaiting review", "patch", tabCounts.pending],
+        ["open", "Open Queue", "Active evaluation", "get", tabCounts.open],
+        ["needs_recruiter", "Needs Recruiter", "Active viewer-locked", "post", tabCounts.needs_recruiter],
+        ["closed", "Closed Archive", "Terminal read-only", "post", tabCounts.closed],
+      ].map(([k, t, sub, cls, cnt]) => `<div class="app-row" onclick="goView('review', '${k}')"><div style="display:flex;align-items:center;gap:12px;"><div class="rail-badge ${cls}">${cnt}</div><div><strong style="display:block;font-size:0.84rem;">${t}</strong><span class="sub-muted" style="font-size:0.73rem;">${sub}</span></div></div><span class="sub-muted">&rsaquo;</span></div>`).join("");
+
+      document.getElementById("readinessBox").innerHTML = `
+        <div class="row-line"><span>Actionable by Recruiter</span><span class="pill green">${sum.reviewer_can_transition_counts?.True || 0}</span></div>
+        <div class="row-line"><span>Non-actionable (viewer / closed)</span><span class="pill amber">${sum.reviewer_can_transition_counts?.False || 0}</span></div>
+        <div class="row-line"><span>Placeholder dates flagged</span><span class="pill blue">${sum.date_format_status_counts?.PLACEHOLDER_SYNTHETIC || 0}</span></div>
+        <div class="row-line"><span>Review notes saved</span><span class="pill blue">${tabCounts.review_notes}</span></div>`;
+    }
+
+    function renderFilterTabs() {
+      const defs = [
+        ["all", "All", tabCounts.all],
+        ["pending", "Pending", tabCounts.pending],
+        ["open", "Open", tabCounts.open],
+        ["closed", "Closed", tabCounts.closed],
+        ["needs_recruiter", "Needs Recruiter", tabCounts.needs_recruiter],
+      ];
+      document.getElementById("filterTabs").innerHTML = defs.map(([k, lbl, c]) =>
+        `<button class="tab-btn ${activeTab === k ? "active" : ""}" onclick="activeTab='${k}'; loadQueue();">${lbl}<span class="tab-cnt">${c}</span></button>`
+      ).join("");
+    }
+
+    async function loadQueue() {
+      const p = new URLSearchParams();
+      if (["pending", "open", "closed"].includes(activeTab)) p.set("status", activeTab);
+      if (activeTab === "needs_recruiter") p.set("needs_recruiter", "true");
+      const q = document.getElementById("fQuery").value.trim();
+      const r = document.getElementById("fRole").value;
+      const rv = document.getElementById("fReviewer").value;
+      const sort = document.getElementById("fSort").value;
+      if (q) p.set("q", q);
+      if (r) p.set("role", r);
+      if (rv) p.set("reviewer_role", rv);
+      if (sort) p.set("sort", sort);
+
+      const data = await fetch("/api/applications" + (p.toString() ? `?${p.toString()}` : "")).then(res => res.json());
+      filteredQueue = data.records || [];
+      tabCounts = data.tab_counts || tabCounts;
+      renderFilterTabs();
+      document.getElementById("queueCountPill").textContent = `${filteredQueue.length} record${filteredQueue.length === 1 ? "" : "s"}`;
+
+      if (!filteredQueue.length) {
+        document.getElementById("queueList").innerHTML = `<div class="sub-muted" style="padding:20px;text-align:center;">No applications match this filter.</div>`;
+        return;
+      }
+      if (!filteredQueue.some(x => x.application_id === selectedId)) {
+        selectedId = filteredQueue[0].application_id;
+      }
+      document.getElementById("queueList").innerHTML = filteredQueue.map(rec => {
+        const mono = rec.role === "owner" ? "OW" : rec.role === "agent" ? "AG" : "RQ";
+        const locked = rec.status !== "closed" && rec.reviewer_role === "viewer";
+        return `<div class="queue-item ${rec.application_id === selectedId ? "selected" : ""}" onclick="selectedId='${rec.application_id}'; loadQueueDetail(); highlightQueue();">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <span style="display:flex;align-items:center;gap:9px;"><span class="mono-av av-${rec.role}">${mono}</span><strong style="font-size:0.83rem;">${rec.application_id}</strong></span>
+            <span class="pill ${rec.status}">${rec.status}</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:0.73rem;color:var(--muted);">
+            <span>${rec.role} &middot; ${rec.reviewer_role}</span>
+            <span>${locked ? '<span style="color:var(--red);font-weight:700;">Needs recruiter</span>' : esc(rec.submitted_date)}</span>
+          </div>
+        </div>`;
+      }).join("");
+      await loadQueueDetail();
+    }
+
+    function highlightQueue() {
+      document.querySelectorAll(".queue-item").forEach(el => el.classList.remove("selected"));
+      const idx = filteredQueue.findIndex(r => r.application_id === selectedId);
+      const items = document.querySelectorAll(".queue-item");
+      if (idx >= 0 && items[idx]) items[idx].classList.add("selected");
+    }
+
+    function stepRecord(delta) {
+      if (!filteredQueue.length) return;
+      const idx = filteredQueue.findIndex(r => r.application_id === selectedId);
+      const next = (idx + delta + filteredQueue.length) % filteredQueue.length;
+      selectedId = filteredQueue[next].application_id;
+      highlightQueue();
+      loadQueueDetail();
+    }
+
+    async function loadQueueDetail() {
+      if (!selectedId) return;
+      const data = await fetch(`/api/applications/${encodeURIComponent(selectedId)}`).then(r => r.json());
+      const rec = data.record;
+      if (!rec) return;
+      const mono = rec.role === "owner" ? "OW" : rec.role === "agent" ? "AG" : "RQ";
+      const av = document.getElementById("revAvatar");
+      av.textContent = mono;
+      av.className = `mono-av av-${rec.role}`;
+      document.getElementById("revTitle").textContent = rec.application_id;
+      document.getElementById("revSubtitle").textContent = `Source: ${rec.source} · Date Check: ${rec.date_format_status}`;
+
+      document.getElementById("revMetaGrid").innerHTML = `
+        <div class="meta-box"><div class="meta-lbl">application_id</div><div class="meta-val"><code>${esc(rec.application_id)}</code></div></div>
+        <div class="meta-box"><div class="meta-lbl">role</div><div class="meta-val">${esc(rec.role)}</div></div>
+        <div class="meta-box"><div class="meta-lbl">status</div><div class="meta-val"><span class="pill ${rec.status}">${esc(rec.status)}</span></div></div>
+        <div class="meta-box"><div class="meta-lbl">submitted_date</div><div class="meta-val">${esc(rec.submitted_date)}</div></div>
+        <div class="meta-box"><div class="meta-lbl">reviewer_role</div><div class="meta-val">${esc(rec.reviewer_role)}</div></div>`;
+
+      const st = STATE_MAP[rec.status] || STATE_MAP.pending;
+      document.getElementById("revDualLens").innerHTML = `
+        <div class="mini-lens"><div style="font-size:0.68rem;font-weight:800;color:var(--green);text-transform:uppercase;">Candidate View (Read-Only)</div><div style="font-weight:700;margin-top:4px;">${st.candidate}</div></div>
+        <div class="mini-lens"><div style="font-size:0.68rem;font-weight:800;color:var(--blue);text-transform:uppercase;">Recruiter State</div><div style="font-weight:700;margin-top:4px;">${st.recruiter} ${rec.is_terminal ? '<span class="pill blue" style="margin-left:6px;">Terminal</span>' : ''}</div></div>`;
+
+      const notes = data.notes || [];
+      document.getElementById("notesCountPill").textContent = `${notes.length} note${notes.length === 1 ? "" : "s"}`;
+      document.getElementById("notesListBox").innerHTML = notes.length
+        ? notes.map(n => `<div class="log-row"><strong>${esc(n.acting_reviewer_role)}</strong> <span class="sub-muted">· ${esc(n.created_at)}</span><div style="margin-top:2px;">${esc(n.note_text)}</div></div>`).join("")
+        : `No review notes recorded for this application yet.`;
+
+      const hist = data.history || [];
+      document.getElementById("histCountPill").textContent = `${hist.length} event${hist.length === 1 ? "" : "s"}`;
+      document.getElementById("histListBox").innerHTML = hist.map(h =>
+        `<div class="log-row"><strong>${esc(h.from_status || "SEED")} &rarr; ${esc(h.to_status)}</strong> &middot; ${esc(h.acting_reviewer_role)} &middot; <code>${esc(h.code)}</code> <span class="sub-muted">· ${esc(h.changed_at)}</span></div>`
+      ).join("");
+    }
+
+    async function applyReviewStatus(target) {
+      if (!selectedId) return;
+      const path = `/api/applications/${encodeURIComponent(selectedId)}/status`;
+      const resp = await fetch(path, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: target, acting_reviewer_role: activeRole }),
+      });
+      const data = await resp.json();
+      const banner = document.getElementById("revBanner");
+      banner.className = "banner " + (resp.ok ? "allow" : "deny");
+      banner.innerHTML = `<strong>HTTP ${resp.status} &mdash; ${esc(data.code)}</strong>: ${esc(data.reason)}`;
+      notifyApi({ method: "PATCH", path, status: resp.status, code: data.code, message: data.reason });
+      await refreshDashboard();
+      await loadQueue();
+    }
+
+    async function submitNote() {
+      if (!selectedId) return;
+      const input = document.getElementById("noteInput");
+      const path = `/api/applications/${encodeURIComponent(selectedId)}/notes`;
+      const resp = await fetch(path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ acting_reviewer_role: activeRole, note_text: input.value }),
+      });
+      const data = await resp.json();
+      const msg = resp.ok ? "Review note saved to SQLite." : (data.error || "Failed to save note");
+      notifyApi({ method: "POST", path, status: resp.status, code: data.code || (resp.ok ? "NOTE_ADDED" : "ERROR"), message: msg });
+      if (resp.ok) {
+        input.value = "";
+        await refreshDashboard();
+        await loadQueueDetail();
+      }
+    }
+
+    async function loadStaticPanels() {
+      const [dText, vText, sJson] = await Promise.all([
+        fetch("/input/data-dictionary.csv").then(r => r.text()),
+        fetch("/validation/validation-results.csv").then(r => r.ok ? r.text() : "").catch(() => ""),
+        fetch("/output/sample-review-transcript.json").then(r => r.ok ? r.json() : { samples: [] }).catch(() => ({ samples: [] })),
+      ]);
+      document.getElementById("dictTableBody").innerHTML = parseCSV(dText).map(d =>
+        `<tr><td><code>${esc(d.field)}</code></td><td><code>${esc(d.example)}</code></td><td>${esc(d.meaning_or_unit)}</td></tr>`
+      ).join("");
+      const vRows = parseCSV(vText);
+      const passed = vRows.filter(v => (v.pass_fail || "").toUpperCase() === "PASS").length;
+      document.getElementById("valPill").textContent = `${passed} / ${vRows.length} Passing`;
+      document.getElementById("valTableBody").innerHTML = vRows.map(v => {
+        const st = (v.pass_fail || "PENDING").toUpperCase();
+        return `<tr><td><code>${esc(v.test_id)}</code></td><td>${esc(v.test_case)}</td><td>${esc(v.expected)}</td><td>${esc(v.observed)}</td><td><code>${esc(v.evidence)}</code></td><td><span class="pill ${st === "PASS" ? "green" : st === "FAIL" ? "red" : "amber"}">${st}</span></td></tr>`;
+      }).join("");
+      const samples = sJson.samples || [];
+      document.getElementById("sampleCountPill").textContent = `${samples.length} calls`;
+      document.getElementById("sampleTranscriptBox").innerHTML = samples.map(s => {
+        const ok = s.http_status >= 200 && s.http_status < 300;
+        return `<div style="border:1px solid var(--border);border-radius:12px;padding:12px 14px;background:var(--surface-alt);"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;"><strong style="font-size:0.83rem;">${esc(s.step)} &middot; <code>${esc(s.request)}</code></strong><span class="pill ${ok ? "green" : "red"}">HTTP ${s.http_status}</span></div><pre class="json-box" style="background:var(--surface);">${esc(JSON.stringify(s.response, null, 2))}</pre></div>`;
+      }).join("");
+    }
+
+    async function init() {
+      const d = localStorage.getItem("swynex-t3-theme") === "dark";
+      document.body.classList.toggle("dark", d);
+      document.getElementById("themeToggle").textContent = d ? "Light Mode" : "Dark Mode";
+      document.getElementById("lensRoleSelect").onchange = (e) => setRole(e.target.value);
+
+      renderSidebar(); renderCrumb();
+      await loadStaticPanels();
+      await refreshDashboard();
+      if (allRecords.length) selectedId = allRecords[0].application_id;
+      notifyApi({ method: "GET", path: "/api/summary", status: 200, code: "SYNCED", message: `Loaded ${allRecords.length} live SQLite records.`, toast: false });
+      setRole("recruiter");
+    }
+
+    init();
+  </script>
+</body>
+</html>
