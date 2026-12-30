@@ -103,8 +103,12 @@
 
     .lens-card { margin: var(--sp-4) var(--sp-4) var(--sp-2); padding: 14px; border-radius: 12px; background: var(--surface-alt); border: 1px solid var(--border); }
     .lens-head { display: flex; align-items: center; gap: var(--sp-3); }
-    .avatar { width: 36px; height: 36px; border-radius: 10px; background: var(--green); color: #fff; font-size: 0.76rem; font-weight: 800; display: grid; place-items: center; flex-shrink: 0; }
-    .avatar.readonly { background: var(--red); }
+    .avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--red); color: #fff; font-size: 0.76rem; font-weight: 800; display: grid; place-items: center; flex-shrink: 0; }
+    .avatar.recruiter { background: var(--red); }
+    .avatar.owner { background: var(--blue-solid); }
+    .avatar.requester { background: var(--green); }
+    .avatar.agent { background: var(--amber); }
+    .avatar.viewer { background: var(--muted); }
 
     .input, .select, textarea {
       width: 100%;
@@ -128,6 +132,8 @@
     .lens-ico-btn:hover { color: var(--blue); border-color: var(--blue-border); background: var(--blue-soft); }
 
     .nav-group { padding: var(--sp-3) var(--sp-4) 0; }
+    .nav-heading { font-size: 0.64rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding: 0 10px 6px; }
+    .nav-count { font-size: 0.67rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: var(--surface-alt); border: 1px solid var(--border); color: var(--muted); }
     .nav-btn { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px var(--sp-3); margin-bottom: var(--sp-1); border-radius: 10px; border: 1px solid transparent; background: transparent; color: var(--text-soft); font-size: 0.83rem; font-weight: 600; cursor: pointer; text-align: left; }
     .nav-btn:hover { background: var(--surface-alt); color: var(--text); }
     .nav-btn.active { background: var(--blue-soft); color: var(--blue); border-color: var(--blue-border); box-shadow: inset 3px 0 0 var(--blue-solid); }
@@ -313,9 +319,12 @@
             <div style="font-size:0.71rem; color:var(--muted);" id="lensDesc">Can review &amp; update</div>
           </div>
         </div>
-        <select class="select" id="lensRoleSelect" aria-label="Acting Reviewer Role">
-          <option value="recruiter">Acting Role: Recruiter</option>
-          <option value="viewer">Acting Role: Viewer (Read-Only)</option>
+        <select class="select" id="lensRoleSelect" aria-label="Active Origin">
+          <option value="recruiter">Origin: recruiter (Reviewer)</option>
+          <option value="owner">Origin: owner (Hiring Manager)</option>
+          <option value="requester">Origin: requester (Candidate)</option>
+          <option value="agent">Origin: agent (Sourcer)</option>
+          <option value="viewer">Origin: viewer (Read-Only)</option>
         </select>
         <div class="scope-chip" id="scopeChip">
           <span id="scopeLabel">Review Permitted</span>
@@ -689,18 +698,34 @@
       localStorage.setItem("swynex-t3-theme", d ? "dark" : "light");
       document.getElementById("themeToggle").textContent = d ? "Light Mode" : "Dark Mode";
     }
+    const ORIGIN_PROFILES = {
+      recruiter: { name: "Recruiter", desc: "Active Origin · Reviewer", initials: "RC", scope: "Review Permitted", ro: false, filterRole: "" },
+      owner: { name: "Hiring Manager", desc: "Active Origin · Owner", initials: "OW", scope: "Scoped: owner (Read-Only)", ro: true, filterRole: "owner" },
+      requester: { name: "Candidate", desc: "Active Origin · Requester", initials: "RQ", scope: "Scoped: requester (View)", ro: true, filterRole: "requester" },
+      agent: { name: "Sourcer", desc: "Active Origin · Agent", initials: "AG", scope: "Scoped: agent (View)", ro: true, filterRole: "agent" },
+      viewer: { name: "Viewer", desc: "Active Origin · Read-Only", initials: "VW", scope: "Read-Only (403)", ro: true, filterRole: "" },
+    };
+
     function setRole(role) {
-      activeRole = role;
-      document.getElementById("lensRoleSelect").value = role;
-      const ro = role === "viewer";
+      activeRole = ORIGIN_PROFILES[role] ? role : "recruiter";
+      const p = ORIGIN_PROFILES[activeRole];
+      document.getElementById("lensRoleSelect").value = activeRole;
       const av = document.getElementById("lensAvatar");
-      av.textContent = ro ? "VW" : "RC";
-      av.className = "avatar" + (ro ? " readonly" : "");
-      document.getElementById("lensName").textContent = ro ? "Viewer" : "Recruiter";
-      document.getElementById("lensDesc").textContent = ro ? "Read-only observer" : "Can review & update";
-      document.getElementById("scopeLabel").textContent = ro ? "Read-Only (403)" : "Review Permitted";
-      document.getElementById("scopeChip").className = "scope-chip" + (ro ? " readonly" : "");
+      av.textContent = p.initials;
+      av.className = `avatar ${activeRole}`;
+      document.getElementById("lensName").textContent = p.name;
+      document.getElementById("lensDesc").textContent = p.desc;
+      document.getElementById("scopeLabel").textContent = p.scope;
+      document.getElementById("scopeChip").className = "scope-chip" + (p.ro ? " readonly" : "");
+      // Keep role filter synced with selected application origin
+      const roleSel = document.getElementById("fRole");
+      if (roleSel) roleSel.value = p.filterRole;
+      renderSidebar();
       renderCrumb();
+      if (allRecords.length) {
+        refreshDashboard();
+        if (activeView === "review") loadQueue();
+      }
     }
 
     function goView(view, tab = "", appId = "") {
@@ -730,12 +755,40 @@
     }
     function ico(d) { return `<svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`; }
     function renderSidebar() {
+      const p = ORIGIN_PROFILES[activeRole] || ORIGIN_PROFILES.recruiter;
+      const scoped = p.filterRole ? allRecords.filter(r => r.role === p.filterRole) : allRecords;
       document.getElementById("sidebarNav").innerHTML = `
         <div class="nav-group">
-          <button class="nav-btn ${activeView === "dashboard" ? "active" : ""}" onclick="goView('dashboard')"><span class="nav-btn-left">${ico('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>')}<span class="hide-col">Dashboard</span></span></button>
-          <button class="nav-btn ${activeView === "review" ? "active" : ""}" onclick="goView('review')"><span class="nav-btn-left">${ico('<circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/>')}<span class="hide-col">Review Screen</span></span></button>
-          <button class="nav-btn ${activeView === "inputs" ? "active" : ""}" onclick="goView('inputs')"><span class="nav-btn-left">${ico('<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>')}<span class="hide-col">Assumptions &amp; Inputs</span></span></button>
-          <button class="nav-btn ${activeView === "result" ? "active" : ""}" onclick="goView('result')"><span class="nav-btn-left">${ico('<polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>')}<span class="hide-col">Result &amp; Validation</span></span></button>
+          <div class="nav-heading hide-col">Workspace</div>
+          <button class="nav-btn ${activeView === "dashboard" ? "active" : ""}" onclick="goView('dashboard')">
+            <span class="nav-btn-left">${ico('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>')}<span class="hide-col">Dashboard</span></span>
+            <span class="nav-count hide-col">${p.initials}</span>
+          </button>
+          <button class="nav-btn ${activeView === "inputs" ? "active" : ""}" onclick="goView('inputs')">
+            <span class="nav-btn-left">${ico('<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>')}<span class="hide-col">Assumptions &amp; Inputs</span></span>
+          </button>
+          <button class="nav-btn ${activeView === "result" ? "active" : ""}" onclick="goView('result')">
+            <span class="nav-btn-left">${ico('<polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>')}<span class="hide-col">Result &amp; Validation</span></span>
+          </button>
+        </div>
+        <div class="nav-group">
+          <div class="nav-heading hide-col">Applications (${activeRole})</div>
+          <button class="nav-btn ${activeView === "review" && activeTab === "all" ? "active" : ""}" onclick="goView('review', 'all')">
+            <span class="nav-btn-left">${ico('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>')}<span class="hide-col">All Records</span></span>
+            <span class="nav-count hide-col">${scoped.length}</span>
+          </button>
+          <button class="nav-btn ${activeView === "review" && activeTab === "pending" ? "active" : ""}" onclick="goView('review', 'pending')">
+            <span class="nav-btn-left">${ico('<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/>')}<span class="hide-col">Pending</span></span>
+            <span class="nav-count hide-col">${scoped.filter(r => r.status === "pending").length}</span>
+          </button>
+          <button class="nav-btn ${activeView === "review" && activeTab === "open" ? "active" : ""}" onclick="goView('review', 'open')">
+            <span class="nav-btn-left">${ico('<circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/>')}<span class="hide-col">Open</span></span>
+            <span class="nav-count hide-col">${scoped.filter(r => r.status === "open").length}</span>
+          </button>
+          <button class="nav-btn ${activeView === "review" && activeTab === "closed" ? "active" : ""}" onclick="goView('review', 'closed')">
+            <span class="nav-btn-left">${ico('<polyline points="20 6 9 17 4 12"/>')}<span class="hide-col">Closed</span></span>
+            <span class="nav-count hide-col">${scoped.filter(r => r.status === "closed").length}</span>
+          </button>
         </div>`;
     }
 
@@ -751,20 +804,28 @@
       ]);
       allRecords = list.records || [];
       tabCounts = sum.tab_counts || tabCounts;
-      const total = tabCounts.all || 1;
-      const openPct = Math.round((tabCounts.open / total) * 100);
-      const pendPct = Math.round((tabCounts.pending / total) * 100);
-      const closedPct = Math.round((tabCounts.closed / total) * 100);
-      const lockedPct = Math.round((tabCounts.needs_recruiter / total) * 100);
+      const prof = ORIGIN_PROFILES[activeRole] || ORIGIN_PROFILES.recruiter;
+      const viewRecs = prof.filterRole ? allRecords.filter(r => r.role === prof.filterRole) : allRecords;
+      const vAll = viewRecs.length;
+      const vOpen = viewRecs.filter(r => r.status === "open").length;
+      const vPend = viewRecs.filter(r => r.status === "pending").length;
+      const vClosed = viewRecs.filter(r => r.status === "closed").length;
+      const vNeeds = viewRecs.filter(r => r.status !== "closed" && r.reviewer_role === "viewer").length;
+      const total = vAll || 1;
+      const openPct = Math.round((vOpen / total) * 100);
+      const pendPct = Math.round((vPend / total) * 100);
+      const closedPct = Math.round((vClosed / total) * 100);
+      const lockedPct = Math.round((vNeeds / total) * 100);
+      renderSidebar();
 
       document.getElementById("kpiGrid").innerHTML = `
-        <div class="card kpi" onclick="goView('review', 'all')"><div><div class="kpi-label">Total Applications</div><div class="kpi-value">${tabCounts.all}</div><div class="kpi-sub">${tabCounts.review_notes} review notes saved</div></div>${ringSvg(100, "var(--blue)")}</div>
-        <div class="card kpi" onclick="goView('review', 'open')"><div><div class="kpi-label">Open Applications</div><div class="kpi-value">${tabCounts.open}</div><div class="kpi-sub">Active evaluation</div></div>${ringSvg(openPct, "var(--green)")}</div>
-        <div class="card kpi" onclick="goView('review', 'pending')"><div><div class="kpi-label">Pending Review</div><div class="kpi-value">${tabCounts.pending}</div><div class="kpi-sub">Awaiting recruiter</div></div>${ringSvg(pendPct, "var(--amber)")}</div>`;
+        <div class="card kpi" onclick="goView('review', 'all')"><div><div class="kpi-label">${prof.filterRole ? `${prof.name} Records` : "Total Applications"}</div><div class="kpi-value">${vAll}</div><div class="kpi-sub">${prof.filterRole ? `role = ${prof.filterRole}` : `${tabCounts.review_notes} review notes saved`}</div></div>${ringSvg(100, "var(--blue)")}</div>
+        <div class="card kpi" onclick="goView('review', 'open')"><div><div class="kpi-label">Open Applications</div><div class="kpi-value">${vOpen}</div><div class="kpi-sub">Active evaluation</div></div>${ringSvg(openPct, "var(--green)")}</div>
+        <div class="card kpi" onclick="goView('review', 'pending')"><div><div class="kpi-label">Pending Review</div><div class="kpi-value">${vPend}</div><div class="kpi-sub">Awaiting recruiter</div></div>${ringSvg(pendPct, "var(--amber)")}</div>`;
 
       const labels = ["Submitted Date 1", "Submitted Date 2", "Submitted Date 3", "Submitted Date 4", "Submitted Date 5"];
       const bars = labels.map((lbl, i) => {
-        const sub = allRecords.filter(r => r.submitted_date === lbl);
+        const sub = viewRecs.filter(r => r.submitted_date === lbl);
         return { label: `Date ${i + 1}`, total: sub.length, act: sub.filter(r => r.status !== "closed" && r.reviewer_role === "recruiter").length };
       });
       const maxVal = Math.max(6, ...bars.map(b => b.total));
@@ -775,11 +836,11 @@
 
       const trend = `<span class="trend-chip"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></span>`;
       document.getElementById("roleList").innerHTML = [
-        ["Owner (application role)", sum.role_counts?.owner || 0],
-        ["Agent (application role)", sum.role_counts?.agent || 0],
-        ["Requester (application role)", sum.role_counts?.requester || 0],
-        ["Recruiter (reviewer_role)", sum.reviewer_role_counts?.recruiter || 0],
-        ["Viewer (reviewer_role)", sum.reviewer_role_counts?.viewer || 0],
+        ["Owner (application role)", viewRecs.filter(r => r.role === "owner").length],
+        ["Agent (application role)", viewRecs.filter(r => r.role === "agent").length],
+        ["Requester (application role)", viewRecs.filter(r => r.role === "requester").length],
+        ["Recruiter (reviewer_role)", viewRecs.filter(r => r.reviewer_role === "recruiter").length],
+        ["Viewer (reviewer_role)", viewRecs.filter(r => r.reviewer_role === "viewer").length],
       ].map(([l, c]) => `<div class="row-line"><span>${l}</span><span style="display:inline-flex;align-items:center;gap:10px;"><strong>${c}</strong>${trend}</span></div>`).join("");
 
       document.getElementById("stackedBar").innerHTML = `<div style="width:${openPct}%;background:var(--green);"></div><div style="width:${pendPct}%;background:var(--amber);"></div><div style="width:${lockedPct}%;background:var(--red);"></div><div style="width:${closedPct}%;background:var(--blue);"></div>`;
@@ -790,22 +851,22 @@
         ["Closed / Terminal", `${closedPct}%`, "var(--blue)", "blue"],
       ].map(([l, p, dot, cls]) => `<div class="row-line"><span style="display:flex;align-items:center;gap:9px;font-weight:600;"><span class="dot" style="background:${dot};"></span>${l}</span><span class="pill ${cls}">${p}</span></div>`).join("");
 
-      document.getElementById("recentAppsList").innerHTML = [...allRecords].slice(-4).reverse().map(r => {
+      document.getElementById("recentAppsList").innerHTML = [...viewRecs].slice(-4).reverse().map(r => {
         const mono = r.role === "owner" ? "OW" : r.role === "agent" ? "AG" : "RQ";
         return `<div class="app-row" onclick="goView('review', 'all', '${r.application_id}')"><div style="display:flex;align-items:center;gap:11px;"><span class="mono-av av-${r.role}">${mono}</span><div><strong style="display:block;font-size:0.83rem;">${r.application_id}</strong><span class="sub-muted" style="font-size:0.73rem;">${r.role} &middot; ${r.reviewer_role}</span></div></div><span class="pill ${r.status}" style="font-size:0.68rem;">${r.status}</span></div>`;
       }).join("");
 
       document.getElementById("queueShortcuts").innerHTML = [
-        ["pending", "Pending Queue", "Intake awaiting review", "patch", tabCounts.pending],
-        ["open", "Open Queue", "Active evaluation", "get", tabCounts.open],
-        ["needs_recruiter", "Needs Recruiter", "Active viewer-locked", "post", tabCounts.needs_recruiter],
-        ["closed", "Closed Archive", "Terminal read-only", "post", tabCounts.closed],
+        ["pending", "Pending Queue", "Intake awaiting review", "patch", vPend],
+        ["open", "Open Queue", "Active evaluation", "get", vOpen],
+        ["needs_recruiter", "Needs Recruiter", "Active viewer-locked", "post", vNeeds],
+        ["closed", "Closed Archive", "Terminal read-only", "post", vClosed],
       ].map(([k, t, sub, cls, cnt]) => `<div class="app-row" onclick="goView('review', '${k}')"><div style="display:flex;align-items:center;gap:12px;"><div class="rail-badge ${cls}">${cnt}</div><div><strong style="display:block;font-size:0.84rem;">${t}</strong><span class="sub-muted" style="font-size:0.73rem;">${sub}</span></div></div><span class="sub-muted">&rsaquo;</span></div>`).join("");
 
       document.getElementById("readinessBox").innerHTML = `
-        <div class="row-line"><span>Actionable by Recruiter</span><span class="pill green">${sum.reviewer_can_transition_counts?.True || 0}</span></div>
-        <div class="row-line"><span>Non-actionable (viewer / closed)</span><span class="pill amber">${sum.reviewer_can_transition_counts?.False || 0}</span></div>
-        <div class="row-line"><span>Placeholder dates flagged</span><span class="pill blue">${sum.date_format_status_counts?.PLACEHOLDER_SYNTHETIC || 0}</span></div>
+        <div class="row-line"><span>Actionable by Recruiter</span><span class="pill green">${viewRecs.filter(r => r.reviewer_can_transition).length}</span></div>
+        <div class="row-line"><span>Non-actionable (viewer / closed)</span><span class="pill amber">${viewRecs.filter(r => !r.reviewer_can_transition).length}</span></div>
+        <div class="row-line"><span>Placeholder dates flagged</span><span class="pill blue">${viewRecs.filter(r => r.date_format_status === "PLACEHOLDER_SYNTHETIC").length}</span></div>
         <div class="row-line"><span>Review notes saved</span><span class="pill blue">${tabCounts.review_notes}</span></div>`;
     }
 
