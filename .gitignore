@@ -1,0 +1,6 @@
+__pycache__/
+*.py[cod]
+*.sqlite-journal
+.DS_Store
+Thumbs.db
+data/applications.db
