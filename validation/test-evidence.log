@@ -1,0 +1,35 @@
+test_t01_normal_filters_tabs_and_review_screen (tests.test_dashboard.TestTask03RecruiterDashboard.test_t01_normal_filters_tabs_and_review_screen)
+T01: Normal input -- tab counts, status filters, needs_recruiter queue, recruiter note & review status update. ... 127.0.0.1 - "GET /api/tab-counts HTTP/1.1" 200 -
+127.0.0.1 - "GET /api/applications?status=pending HTTP/1.1" 200 -
+127.0.0.1 - "GET /api/applications?needs_recruiter=true HTTP/1.1" 200 -
+127.0.0.1 - "POST /api/applications/APPLICATION-0001/notes HTTP/1.1" 201 -
+127.0.0.1 - "PATCH /api/applications/APPLICATION-0001/status HTTP/1.1" 200 -
+127.0.0.1 - "GET /api/applications/APPLICATION-0001 HTTP/1.1" 200 -
+ok
+test_t02_missing_or_empty_input (tests.test_dashboard.TestTask03RecruiterDashboard.test_t02_missing_or_empty_input)
+T02: Missing/empty input -- blank note returns 400 EMPTY_REVIEW_NOTE; missing acting_reviewer_role rejected. ... 127.0.0.1 - "POST /api/applications/APPLICATION-0001/notes HTTP/1.1" 400 -
+127.0.0.1 - "POST /api/applications/APPLICATION-0001/notes HTTP/1.1" 400 -
+127.0.0.1 - "PATCH /api/applications/APPLICATION-0001/status HTTP/1.1" 400 -
+ok
+test_t03_constraint_violations_rbac_and_terminal_state (tests.test_dashboard.TestTask03RecruiterDashboard.test_t03_constraint_violations_rbac_and_terminal_state)
+T03: Constraint violation -- viewer denied on status (403) and note (403); closed->open (409); open->pending (409). ... 127.0.0.1 - "PATCH /api/applications/APPLICATION-0002/status HTTP/1.1" 403 -
+127.0.0.1 - "POST /api/applications/APPLICATION-0002/notes HTTP/1.1" 403 -
+127.0.0.1 - "PATCH /api/applications/APPLICATION-0004/status HTTP/1.1" 409 -
+127.0.0.1 - "PATCH /api/applications/APPLICATION-0011/status HTTP/1.1" 409 -
+ok
+test_t04_invalid_filters_and_sort (tests.test_dashboard.TestTask03RecruiterDashboard.test_t04_invalid_filters_and_sort)
+T04: Invalid status filter and invalid sort parameter return 400. ... 127.0.0.1 - "GET /api/applications?status=interview HTTP/1.1" 400 -
+127.0.0.1 - "GET /api/applications?sort=random HTTP/1.1" 400 -
+ok
+test_t05_search_sort_and_not_found (tests.test_dashboard.TestTask03RecruiterDashboard.test_t05_search_sort_and_not_found)
+T05: Search by ID and desc sort work; unknown ID returns 404. ... 127.0.0.1 - "GET /api/applications?q=APPLICATION-002&sort=id_desc HTTP/1.1" 200 -
+127.0.0.1 - "GET /api/applications/APPLICATION-9999/notes HTTP/1.1" 404 -
+ok
+test_t06_persistence_and_csv_immutability (tests.test_dashboard.TestTask03RecruiterDashboard.test_t06_persistence_and_csv_immutability)
+T06: Review note persists across DB reopen while input/practice-data.csv stays unmodified. ... 127.0.0.1 - "POST /api/applications/APPLICATION-0006/notes HTTP/1.1" 201 -
+ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 3.517s
+
+OK
